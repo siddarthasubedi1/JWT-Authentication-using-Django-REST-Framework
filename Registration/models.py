@@ -35,7 +35,8 @@ class MyUser(AbstractBaseUser):
         unique=True,
     )
     name = models.CharField(max_length=255)
-    tc = models.models.BooleanField()
+    # terms and conditions field, to check if user has accepted terms and conditions or not
+    tc = models.BooleanField()
     is_active = models.BooleanField(default=True)
     is_admin = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
