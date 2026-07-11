@@ -40,3 +40,10 @@ class UserLoginSerializer(serializers.Serializer):
     class Meta:
         model = MyUser
         fields = ["email", "password"]
+
+
+# create profile serializer
+class UserProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MyUser
+        fields = ["id", "email", "name", "tc", "is_active", "is_admin"]

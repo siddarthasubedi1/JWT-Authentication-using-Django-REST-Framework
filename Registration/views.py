@@ -1,11 +1,16 @@
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.views import APIView
-from Registration.serializers import UserRegistrationSerializer, UserLoginSerializer
+from Registration.serializers import (
+    UserRegistrationSerializer,
+    UserLoginSerializer,
+    UserProfileSerializer,
+)
 from Registration.models import MyUser
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.permissions import IsAuthenticated
 
 
 # generate token manually
@@ -100,3 +105,16 @@ class UserLoginView(APIView):
 #                 )
 
 #         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class UserProfileView(APIView):
+
+    permission_classes = [
+        IsAuthenticated
+    ]  # Allow only authenticated users to access this view
+
+    def get(self, request, format=None):
+        user = request.user
+        serializer = UserProfileSerializer(user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+        # return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
