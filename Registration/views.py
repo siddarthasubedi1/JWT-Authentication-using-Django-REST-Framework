@@ -4,6 +4,21 @@ from rest_framework.views import APIView
 from Registration.serializers import UserRegistrationSerializer, UserLoginSerializer
 from Registration.models import MyUser
 from django.contrib.auth import authenticate
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework.exceptions import AuthenticationFailed
+
+
+# generate token manually
+def get_tokens_for_user(user):
+    if not user.is_active:
+        raise AuthenticationFailed("User is not active")
+
+    refresh = RefreshToken.for_user(user)
+
+    return {
+        "refresh": str(refresh),
+        "access": str(refresh.access_token),
+    }
 
 
 class UserRegistrationView(APIView):
@@ -17,13 +32,15 @@ class UserRegistrationView(APIView):
         return Response(response_data, status=status.HTTP_200_OK)
 
     def post(self, request, format=None):
-        user = UserRegistrationSerializer(data=request.data)
-        if user.is_valid(raise_exception=True):
-            user.save()
+        serializer = UserRegistrationSerializer(data=request.data)
+        if serializer.is_valid(raise_exception=True):
+            user = serializer.save()
+            token = get_tokens_for_user(user)
             return Response(
-                {"message": "Registration Successful"}, status=status.HTTP_201_CREATED
+                {"token": token, "message": "Registration Successful"},
+                status=status.HTTP_201_CREATED,
             )
-        return Response(user.errors, status=status.HTTP_400_BAD_REQUEST)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class UserLoginView(APIView):
@@ -35,8 +52,11 @@ class UserLoginView(APIView):
             user = MyUser.objects.get(email=email)
 
             if user is not None and user.check_password(password):
+                token = get_tokens_for_user(user)
+
                 return Response(
-                    {"message": "Login Successful"}, status=status.HTTP_200_OK
+                    {"token": token, "message": "Login Successful"},
+                    status=status.HTTP_200_OK,
                 )
             else:
                 return Response(
