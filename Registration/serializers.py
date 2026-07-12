@@ -47,3 +47,29 @@ class UserProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = MyUser
         fields = ["id", "email", "name", "tc", "is_active", "is_admin"]
+
+
+# password change serializer
+class UserPasswordChangeSerializer(serializers.Serializer):
+    password = serializers.CharField(
+        max_length=255, style={"input_type": "password"}, write_only=True
+    )
+    password2 = serializers.CharField(
+        max_length=255, style={"input_type": "password"}, write_only=True
+    )
+
+    class Meta:
+        fields = ["password", "password2"]
+
+    def validate(self, attrs):
+
+        password = attrs.get("password")
+        password2 = attrs.get("password2")
+
+        # fetch user using context from view(UserPasswordChangeView)
+        user = self.context.get("user")
+        if password != password2:
+            raise serializers.ValidationError({"password": "Passwords do not match."})
+        user.set_password(password)
+        user.save()
+        return attrs
