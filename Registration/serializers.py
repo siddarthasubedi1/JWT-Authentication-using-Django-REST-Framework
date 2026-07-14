@@ -1,6 +1,10 @@
 from rest_framework import serializers
 from Registration.models import MyUser  # It's better practice to import explicitly
 
+from django.utils.encoding import smart_str, force_bytes, DjangoUnicodeDecodeError
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from django.contrib.auth.tokens import PasswordResetTokenGenerator
+
 
 class UserRegistrationSerializer(serializers.ModelSerializer):
     password2 = serializers.CharField(
@@ -73,3 +77,65 @@ class UserPasswordChangeSerializer(serializers.Serializer):
         user.set_password(password)
         user.save()
         return attrs
+
+
+# create email send while reset password
+class SendPasswordResetEmailSerializer(serializers.Serializer):
+    email = serializers.CharField(max_length=255)
+
+    class Meta:
+        fields = ["email"]
+
+    def validate(self, attrs):
+        email = attrs.get("email")
+        if MyUser.objects.filter(email=email).exists():
+            user = MyUser.objects.get(email=email)
+            user_id = urlsafe_base64_encode(force_bytes(user.id))
+            print("encoded user id", user_id)
+
+            token = PasswordResetTokenGenerator().make_token(user)
+            print("Generated password reset token", token)
+
+            link = "http://localhost:3000/api/user/reser/" + user_id + "/" + token
+            print("password reset link", link)
+            return attrs
+
+        # implement send email logic here using Django's send_mail function or any other email service
+
+        else:
+            raise serializers.ValidationErrors("You are not a registered user")
+
+
+class UserPasswordResetSerializer(serializers.Serializer):
+    password = serializers.CharField(
+        max_length=255, style={"input_type": "password"}, write_only=True
+    )
+    password2 = serializers.CharField(
+        max_length=255, style={"input_type": "password"}, write_only=True
+    )
+
+    class Meta:
+        fields = ["password", "password2"]
+
+    def validate(self, attrs):
+
+        try:
+            password = attrs.get("password")
+            password2 = attrs.get("password2")
+            # fetch user using context from view(UserPasswordChangeView)
+            user_id = self.context.get("user_id")
+            token = self.context.get("token")
+            if password != password2:
+                raise serializers.ValidationError(
+                    {"password": "Password does not match."}
+                )
+            id = smart_str(urlsafe_base64_decode(user_id))
+            user = MyUser.objects.get(id=id)
+            if not PasswordResetTokenGenerator().check_token(user, token):
+                raise serializers.ValidationError("Token is not valid or expired")
+            user.set_password(password)
+            user.save()
+            return attrs
+        except DjangoUnicodeDecodeError as identifier:
+            PasswordResetTokenGenerator().check_token(user, token)
+            raise serializers.ValidationError("Token is not valid or Expired")

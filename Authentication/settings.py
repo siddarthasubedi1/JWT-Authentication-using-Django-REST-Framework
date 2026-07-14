@@ -120,6 +120,10 @@ STATIC_URL = "static/"
 
 AUTH_USER_MODEL = "Registration.MyUser"
 
+# Email configuration
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = "smtp.email.com"
+EMAIL_PORT = 587
 # Default primary key field type
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=20),
@@ -145,6 +149,8 @@ SIMPLE_JWT = {
     "REVOKE_TOKEN_CLAIM": "hash_password",
     "CHECK_USER_IS_ACTIVE": True,
 }
+
+PASSWORD_RESET_TIMEOUT = 900  # 900 sec = 15 min
 
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",

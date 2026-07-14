@@ -4,6 +4,8 @@ from Registration.views import (
     UserLoginView,
     UserProfileView,
     UserPasswordChangeView,
+    SendPasswordResetEmailView,
+    UserPasswordResetView,
 )
 
 urlpatterns = [
@@ -13,4 +15,14 @@ urlpatterns = [
         "profile/", UserProfileView.as_view(), name="profile"
     ),  # Added profile endpoint
     path("changepassword/", UserPasswordChangeView.as_view(), name="changepassword"),
+    path(
+        "send-reset-password-email/",
+        SendPasswordResetEmailView.as_view(),
+        name="send-reset-password-email",
+    ),
+    path(
+        "reset-password/<user_id>/<token>/",
+        UserPasswordResetView.as_view(),
+        name="reset-password",
+    ),
 ]

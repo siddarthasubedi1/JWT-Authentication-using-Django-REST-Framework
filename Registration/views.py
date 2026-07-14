@@ -6,6 +6,8 @@ from Registration.serializers import (
     UserLoginSerializer,
     UserProfileSerializer,
     UserPasswordChangeSerializer,
+    SendPasswordResetEmailSerializer,
+    UserPasswordResetSerializer,
 )
 from Registration.models import MyUser
 from django.contrib.auth import authenticate
@@ -79,35 +81,6 @@ class UserLoginView(APIView):
             )
 
 
-# class UserLoginView(APIView):
-
-#     def post(self, request, format=None):
-#         serializer = UserLoginSerializer(data=request.data)
-
-#         if serializer.is_valid(raise_exception=True):
-#             # 1. Pull from validated_data instead of data
-#             email = serializer.validated_data.get("email")
-#             password = serializer.validated_data.get("password")
-
-#             user = authenticate(email=email, password=password)
-
-#             if user is not None:
-#                 return Response(
-#                     {"message": "Login Successful"}, status=status.HTTP_200_OK
-#                 )
-#             else:
-#                 return Response(
-#                     {
-#                         "errors": {
-#                             "non_field_errors": ["Email or Password is not valid"]
-#                         }
-#                     },
-#                     status=status.HTTP_400_BAD_REQUEST,  # 2. Corrected to 400 Bad Request
-#                 )
-
-#         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-
 class UserProfileView(APIView):
 
     permission_classes = [
@@ -131,6 +104,33 @@ class UserPasswordChangeView(APIView):
         if serializer.is_valid(raise_exception=True):
             return Response(
                 {"message": "Password Changed Successful"},
+                status=status.HTTP_200_OK,
+            )
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class SendPasswordResetEmailView(APIView):
+    def post(self, request, format=None):
+        serializer = SendPasswordResetEmailSerializer(
+            data=request.data,
+        )
+
+        if serializer.is_valid(raise_exception=True):
+            return Response(
+                {"message": "Password reset link has been send, check your email"},
+                status=status.HTTP_200_OK,
+            )
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class UserPasswordResetView(APIView):
+    def post(self, request, user_id, token, format=None):
+        serializer = UserPasswordResetSerializer(
+            data=request.data, context={"user_id": user_id, "token": token}
+        )
+        if serializer.is_valid(raise_exception=True):
+            return Response(
+                {"message": "Password reset successfully"},
                 status=status.HTTP_200_OK,
             )
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
